@@ -16,7 +16,7 @@
 
 Built and evaluated in [`notebooks/02_propensity_model`](notebooks/02_propensity_model.ipynb); used for the contact
 policy in [`notebooks/03_contact_policy`](notebooks/03_contact_policy.ipynb). Owner: Mohamed Ayman (portfolio
-project). Status: demonstration model on public data, not approved for live campaigns.
+project).
 
 **Intended use.** Order a monthly call list for a term-deposit telemarketing campaign: who to call first when capacity
 is short. Not for deciding campaign size on its own (see calibration), not for credit or pricing decisions, and not as
@@ -26,25 +26,29 @@ evidence that a call causes a subscription (it predicts propensity, not uplift).
 contacts of a Portuguese retail bank, May 2008 - November 2010, 11.3% subscribed. The year is rebuilt from row order
 exactly as `etl/build_data.py` does. **Target:** the client subscribed to a term deposit by the end of the campaign.
 
-**Features (18, all known before dialling).** Client: age, job, marital status, education, credit-default status,
+**Features (18, known before dialling apart from the macro publication lag below).** Client: age, job, marital status, education, credit-default status,
 housing loan, personal loan. Contact: channel (mobile or landline), weekday. Previous campaign: outcome, number of
 contacts, a contacted-before flag and days since that contact (`pdays = 999` becomes the flag plus a missing value).
-Macro: employment variation rate, consumer price index, consumer confidence, 3-month Euribor, number employed.
+Macro: employment variation rate, consumer price index, consumer confidence, 3-month Euribor, number employed. The
+quarterly and monthly macro values are taken for the call's own period, possibly before they were published, so any
+lift they give is an upper bound.
 Excluded on purpose: `duration` (known only after the call; single-feature AUC 0.82) and `campaign` (its final value
 depends on the outcome; used by the attempt cap instead). Both exclusions are unit-tested.
 
 **Training and validation.** Out of time. Training: May 2008 - May 2010 (39,780 contacts, 9.9% subscribed). Test:
-June - November 2010 (1,408 contacts, 50.0% subscribed), untouched until the final comparison. Tuning and model choice
+June - November 2010 (1,408 contacts, 50.0% subscribed), used for one diagnostic (section 2 of notebook 02) and the final comparison. Tuning and model choice
 use three expanding time-ordered folds inside the training period. Random cross-validation is shown once to measure
-the trap: 0.797 AUC against 0.721 out of time for the same LightGBM.
+the trap: 0.797 AUC against 0.721 out of time for the same untuned LightGBM (random CV on the training months alone: 0.772).
 
 **Model.** Logistic regression (C = 0.5) inside one sklearn pipeline: imputation with a missing indicator, standardised
 numbers, one-hot categories (levels rarer than 30 rows pooled). Chosen over a tuned LightGBM because the two tie and
-the logistic is simpler to govern and refit monthly.
+the logistic is simpler to govern and refit monthly. The logistic model had already ranked first on the time-ordered
+folds (0.611); the test confirmed the tie rather than deciding it. Macro inputs added +0.003 AUC on those folds and
++0.047 on the test, so their value is a test-period finding.
 
 **Metrics (out-of-time test).**
 
-| Model | AUC (95% CI) | PR AUC | Brier |
+| Model | AUC (95% CI) | PR AUC (baseline 0.50) | Brier |
 |---|---|---|---|
 | **Logistic regression with macro inputs (champion)** | **0.751 (0.726-0.776)** | **0.723** | **0.210** |
 | LightGBM tuned with macro inputs (challenger) | 0.754 (0.729-0.778) | 0.712 | 0.209 |

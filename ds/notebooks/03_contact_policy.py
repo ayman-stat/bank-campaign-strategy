@@ -210,7 +210,7 @@ _ = savefig(fig, "03-policy-value", FIG); plt.show()
 # * **In 2009-10 calling less loses money.** With 42-50% conversion, every call pays. Dropping the bottom 20% of each
 #   list costs EUR 17k in June 2009-May 2010. The EV floor costs EUR 9.5k in spring 2009 by skipping clients the model
 #   wrongly scored low. The cap costs EUR 1-2k a period.
-# * **So the cap is the robust policy**: it gains in low-conversion periods and costs little in high ones. In this data,
+# * **So the cap is the safer policy**: it gains in low-conversion periods and costs little in high ones. In this data,
 #   when to call mattered far more than whom to call.
 
 # %%
@@ -258,7 +258,8 @@ sens = pd.DataFrame(sens)
 #   (current practice). Randomise before scoring so both arms have the same mix.
 # * **Primary metric:** net value per listed client (subscriptions x margin - calls x cost). **Guardrails:** subscriptions
 #   per listed client (non-inferiority, -10% margin), complaints and opt-outs per 1,000 calls.
-# * **Sample size:** below, for the subscription rate per listed client at the two base rates seen in the data.
+# * **Sample size:** the table below powers the subscription guardrail (subscription rate per listed client, at the two
+#   base rates seen in the data), not the net-value primary metric.
 
 # %%
 pw = NormalIndPower()
@@ -284,7 +285,7 @@ power
 # | What | How often | Trigger | Action |
 # |---|---|---|---|
 # | Predicted vs observed subscription rate (calibration) | Monthly, on the closed month | Ratio outside 0.8-1.25 | Re-estimate the intercept shift (already monthly) |
-# | AUC on the last closed month | Monthly | Below the lowest time-ordered fold AUC in notebook 02 | Refit and review features |
+# | AUC on the last closed month | Monthly | Below 0.60 (the time-ordered fold level in notebook 02) | Refit and review features |
 # | PSI of each input and of the score | Monthly | > 0.25 on a client feature (macro inputs are expected to move) | Investigate the list source |
 # | Calls per subscription and share of clients hitting the cap | Weekly | Calls per subscription up 20% | Review cap and list size |
 # | Holdout arm results | Monthly, until the test reads out | Policy arm net value per client below control at the interim | Stop and review |

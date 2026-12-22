@@ -15,10 +15,11 @@
 # # 02 · Propensity model: who to call first, validated out of time
 #
 # **Summary.** The ETL has no model; this notebook adds one and validates it out of time. The key finding is the
-# validation trap. Random 5-fold CV reports AUC 0.80 for a LightGBM whose AUC on the real future (June-November 2010) is
+# validation trap. Random 5-fold CV reports AUC 0.80 for an untuned LightGBM whose AUC on the real future (June-November 2010) is
 # 0.72, and time-ordered folds that cross regime changes give only 0.57. The champion is a regularised logistic regression
 # with macro inputs: out-of-time AUC 0.751 (95% CI 0.726-0.776). It ties a tuned LightGBM (0.754; difference CI -0.010
-# to +0.014) and beats the previous-outcome rule (0.651). Macro inputs add 0.04-0.05 AUC, but not by ranking clients
+# to +0.014) and beats the previous-outcome rule (0.651). Macro inputs add 0.04-0.05 AUC on the test (only +0.003 on the
+# time-ordered folds, and an upper bound given macro publication lags), but not by ranking clients
 # within a month: shuffling them on the test months moves AUC by 0.001. They help by absorbing the regime during
 # training, so the client effects transfer. They also carry the base-rate shift. Retrained monthly, the champion
 # predicts 1.05-1.10x the observed rate; without macro inputs the model predicts 0.52-0.66x. It still misses at
@@ -57,7 +58,7 @@ T0 = time.perf_counter()
 # (`features.precall_features`, unit-tested): client profile, contact channel, weekday, previous-campaign history, and in
 # one version the five macro indicators. `duration` and `campaign` are never inputs (notebook 01, section 6).
 #
-# **Test set:** the last six call months, June-November 2010, untouched until section 5. **Model selection:** three
+# **Test set:** the last six call months, June-November 2010, kept out of tuning and model selection; it is scored once as a diagnostic in section 2 and then in section 4. **Model selection:** three
 # expanding time-ordered folds inside the earlier period.
 
 # %%
@@ -109,7 +110,7 @@ _ = savefig(fig, "02-cv-vs-oot", FIG); plt.show()
 trap
 
 # %% [markdown]
-# * **Random folds flatter the model.** Mixing all 30 months gives AUC 0.797 with macro inputs; the real future (June -
+# * **Random folds flatter the model.** Mixing all 26 call months gives AUC 0.797 with macro inputs; the real future (June -
 #   November 2010) gives 0.721, 0.08 lower. Most of the gap comes from the macro inputs: they identify the month, and a
 #   random fold always contains other contacts from the same month. Without them the gap shrinks to 0.02 (0.724 vs 0.703).
 # * **Time-ordered folds are harsher than the test** (0.57-0.58). Each fold validates on a period whose macro values and
@@ -151,7 +152,7 @@ cvt[["roc_auc_mean", "roc_auc_std", "average_precision_mean", "brier_score_mean"
 # * Logistic regression with macro inputs has the best mean (0.611); LightGBM with macro inputs is close (0.607) with the
 #   smallest spread (+/- 0.009). Boosting does not beat a linear model here. The signal is a few strong, mostly additive
 #   effects: previous outcome, channel, age and the macro level.
-# * Tuning lifted LightGBM from 0.551 to 0.607 by shrinking it: fewer trees and fewer leaves correlate most with a better
+# * Tuning lifted LightGBM from 0.568 (the untuned settings of section 2) to 0.607 by shrinking it: fewer trees and fewer leaves correlate most with a better
 #   score. Under regime change, simpler models generalise better.
 #
 # ## 4. Out-of-time test: June - November 2010
@@ -175,13 +176,16 @@ paired
 
 # %% [markdown]
 # * **Macro inputs lift every model on the test.** Logistic: 0.751 vs 0.704 (+0.047, paired 95% CI +0.033 to +0.063).
-#   LightGBM: 0.754 vs 0.713 (+0.040, CI +0.023 to +0.059).
+#   LightGBM: 0.754 vs 0.713 (+0.040, CI +0.023 to +0.059). On the time-ordered folds the logistic gain
+#   was only +0.003, so this is a test-period finding, and an upper bound because the macro values are taken for the
+#   call's own period, possibly before they were published.
 # * **Logistic and LightGBM tie.** With macro inputs: 0.751 vs 0.754, difference +0.002 (CI -0.010 to +0.014). Logistic has
 #   the higher PR AUC (0.723 vs 0.712), LightGBM the slightly lower Brier score (0.209 vs 0.210).
 # * **Both beat the previous-outcome rule** (0.651) by about 0.10.
 # * **Champion: logistic regression with macro inputs.** The evidence does not separate it from LightGBM, so simplicity
 #   decides: one coefficient per input, cheap to refit every month, and easy for a marketing team to sanity-check.
-#   LightGBM stays as the challenger.
+#   LightGBM stays as the challenger. The logistic model also ranked first on the
+#   time-ordered folds (0.611), so the test confirms the choice rather than making it.
 
 # %%
 CHAMP, CHALL, NOMAC = "Logistic, with macro", "LightGBM tuned, with macro", "Logistic, no macro"
@@ -377,7 +381,7 @@ psi.head(12)
 # * Add product holdings and balance data (not in the public file) to separate who can afford a deposit from who is
 #   reachable.
 # * Monitor monthly: PSI of each input, predicted vs observed rate, and the AUC on the latest closed month, with
-#   recalibration every month and a refit when AUC drops below the fold-1 level.
+#   recalibration every month and a refit when AUC drops below 0.60, the time-ordered fold level.
 
 # %%
 report.update_metrics(METRICS, "02_propensity_model", {

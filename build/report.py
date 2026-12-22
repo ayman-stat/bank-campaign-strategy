@@ -58,8 +58,8 @@ def build():
 
     # ---------------------------------------------------------------- 1 Campaign overview
     p = r.page("overview", "Campaign overview", bg=S.page)
-    chrome(p, TITLE, "Conversion rose from 5% to 52% as rates fell from 4.6% to 0.8%",
-           "41K clients and 106K calls, May 2008 - Nov 2010  ·  11.3% overall conversion  ·  22.8 calls per subscription", "1 / 5", SRC)
+    chrome(p, TITLE, "Conversion rose from 5% (2008) to 52% (2010) while rates fell from 4.6% to 0.8%",
+           "41K contacts and 106K calls, May 2008 - Nov 2010  ·  11.3% overall conversion  ·  22.8 calls per subscription", "1 / 5", SRC)
     top_slicers(p)
     kpi_band(p, "kpi", [K("Clients Contacted"), K("Subscriptions"), K("Conversion Rate"), K("Calls"), K("Calls per Subscription"), K("Avg Call Minutes")])
     top_h = 440

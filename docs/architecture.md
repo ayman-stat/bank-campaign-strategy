@@ -19,7 +19,6 @@ flowchart TD
     I --> J[Power BI report]
     H --> J
     K[Tests and CI] -.-> D
-    K -.-> E
 ```
 
 The notebooks reproduce and challenge the ETL/report results; a notebook challenger does not automatically replace the report model. The diagram represents repository components, not a deployed service.
@@ -46,7 +45,7 @@ Response propensity is not incremental treatment effect. The date reconstruction
 
 Validate on a future campaign, enforce opt-outs and contact limits, and use a randomized policy test before changing customer eligibility.
 
-Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. This repository does not assert that such a production service is deployed.
+Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. This repository contains report benchmarks and research results; no live service is deployed.
 
 ## Architecture decision record: keep research and reporting distinct
 

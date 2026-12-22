@@ -99,18 +99,21 @@ IF(NOT ISBLANK(baseRate) && baseRate <> 0, DIVIDE(segmentRate, baseRate))"""),
 ]
 
 
-def build(local=True):
+def build(local=False):
+    """Default: DataSource = GitHub and a placeholder LocalDataFolder (the committed state).
+    local=True (--local): DataSource = Local and this machine's data/ folder."""
     seg = field_param("Segment by", [("Job", "'Client'[Job]"), ("Age band", "'Client'[AgeBand]"), ("Education", "'Client'[Education]"),
                                     ("Marital status", "'Client'[Marital]"), ("Housing loan", "'Client'[HousingLoan]"),
                                     ("Personal loan", "'Client'[PersonalLoan]"), ("Contact channel", "'Contacts'[Channel]"),
                                     ("Previous campaign", "'Prior Outcome'[PriorOutcome]")],
                       desc="Field parameter: lets the viewer choose the segment dimension on the Segment Lift page.")
     tables = TABLES + [measure_table("KPI", MEASURES, "All report measures, organised in display folders."), seg]
-    exprs = csv_expressions(REPO, os.path.join(ROOT, "data") + "\\", default="Local" if local else "GitHub")
+    folder = os.path.join(ROOT, "data") + "\\" if local else f"C:\\path\\to\\{REPO}\\data\\"
+    exprs = csv_expressions(REPO, folder, default="Local" if local else "GitHub")
     write_model(os.path.join(ROOT, f"{NAME}.SemanticModel"), NAME, tables, RELS, exprs, functions=FUNCTIONS,
                 desc="Bank Campaign Strategy: 41K real telemarketing contacts (Portuguese retail bank, 2008-2010) in a star schema.")
 
 
 if __name__ == "__main__":
-    build(local="--github" not in sys.argv)
+    build(local="--local" in sys.argv)
     print("model written")

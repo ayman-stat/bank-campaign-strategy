@@ -6,13 +6,13 @@
 
 **Business question:** Which clients should a bank call in a term-deposit campaign, and when should it stop calling?
 
-| Dataset / evidence | Scale or validation | Headline result |
+| Data | Out-of-time result | Validation lesson |
 | :--- | :--- | :--- |
-| 41K historical contacts | 0.751 logistic holdout AUC | LightGBM AUC 0.80 on a random split vs 0.72 on a temporal split |
+| 41,188 contacts, May 2008 - Nov 2010 | Out-of-time AUC 0.751 (95% CI 0.726-0.776), logistic champion, tied with tuned LightGBM (0.754); previous-outcome rule 0.651 | Same untuned LightGBM: random 5-fold CV 0.80 vs 0.72 on Jun-Nov 2010 |
 
-**Recommendation:** The simpler logistic model with macro inputs is competitive with LightGBM. Use propensity for ordering contacts and test eligibility changes prospectively.
+**Recommendation:** keep the five-call cap (gains in 10 of 12 cost scenarios in a walk-forward back-test), use the score only to order calls within a list (within-list AUC 0.57), and prove both with a randomised 80/20 holdout.
 
-> **Evidence type: public data.** UCI Bank Marketing (41,188 phone contacts, May 2008 - Nov 2010). Propensity is not a treatment effect, and the contact-cap result is retrospective. Results are historical analyses or offline simulations unless explicitly identified as randomized experimental estimates. No client or employer data is used, and no deployment is claimed.
+> **Evidence type: public data.** UCI Bank Marketing (41,188 phone contacts, May 2008 - Nov 2010). Propensity is not a treatment effect, and the contact-cap and policy results are retrospective back-tests, not experiments. No private client data is used, and no deployment is claimed.
 
 [![Campaign overview — report preview](docs/img/01-campaign-overview.png)](docs/img/01-campaign-overview.png)
 
@@ -20,17 +20,11 @@
 
 ## Decision context
 
-Prioritise outbound contacts while controlling contact costs and respecting customer preferences.
-
-**Evidence boundary:** Response propensity is not incremental treatment effect. The date reconstruction and observed historical call-cap simulation cannot establish causal impact of a new contact policy.
-
-**Release gate:** Validate on a future campaign, enforce opt-outs and contact limits, and use a randomized policy test before changing customer eligibility.
-
-This is an independent public-data case study, not a deployed client system. See the [architecture and reproducibility guide](docs/architecture.md) and the [model card](ds/model_card.md).
+Prioritise outbound contacts while controlling contact costs and respecting customer preferences. Before changing who is eligible for calls, validate on a future campaign, enforce opt-outs and contact limits, and run a randomised policy test. See the [architecture and reproducibility guide](docs/architecture.md) and the [model card](ds/model_card.md).
 
 ## Key findings
 
-- Conversion rose from 5% to 52% as the 3-month Euribor fell from 4.6% to 0.8%: the macro backdrop dominated the campaign.
+- Conversion rose from 5% in 2008 to 52% in 2010 while the 3-month Euribor fell from 4.6% to 0.8% (annual averages). Over the same years the bank made 2,058 contacts instead of 27,690, and far more of them were to clients contacted before, so the data cannot separate the economy from list selection.
 - Students and retirees convert at 2-3x the campaign average; blue-collar clients at 0.6x. Much of that gap is timing: within a single period the lift shrinks, because those groups were called more in the high-conversion months ([notebook 01](ds/notebooks/01_eda.ipynb)).
 - A retrospective five-call cap would exclude 15% of observed calls while retaining 96% of observed subscriptions; a prospective test is needed.
 - Clients who said yes to a previous campaign convert at 65%.
@@ -46,7 +40,7 @@ This is an independent public-data case study, not a deployed client system. See
 Three notebooks add what the report does not have: a propensity model validated out of time, and a contact policy priced in money. Full results, figures and the model card: [ds/README.md](ds/README.md).
 
 - [01 · EDA](ds/notebooks/01_eda.ipynb): the rise in conversion came with a 20-fold smaller, warmer call list; segment lifts shrink within a period; call duration is excluded because it is known only after the call.
-- [02 · Propensity model](ds/notebooks/02_propensity_model.ipynb): random cross-validation reports AUC 0.80 where the real future gives 0.72; the champion (logistic regression with macro inputs) scores 0.751 out of time, tied with LightGBM.
+- [02 · Propensity model](ds/notebooks/02_propensity_model.ipynb): the same untuned LightGBM scores AUC 0.80 under random cross-validation and 0.72 on the later months (Jun-Nov 2010); the champion (logistic regression with macro inputs) scores 0.751 out of time, tied with a tuned LightGBM (0.754).
 - [03 · Contact policy](ds/notebooks/03_contact_policy.ipynb): the cap at five calls is reproduced (15% fewer calls, 96% of subscriptions) and is the policy that holds up across cost assumptions; a randomised holdout design to prove it.
 
 ## Research evidence
@@ -67,16 +61,13 @@ Three notebooks add what the report does not have: a propensity model validated 
 
 ## Design
 
-- Identity: **Private bank**: ivory paper, deep green and brass, Georgia action titles, dark left navigation rail, KPI tiles.
-- Every page states its finding as the title, names its source in the footer and uses readable field names.
-- Value-driven colour (gradients) on bars, conditional formatting in tables, numbers right-aligned under right-aligned headers.
-- Each report in this portfolio has its own visual identity; see the other repos linked below.
+Every report page states its finding as the title and names its source in the footer.
 
 ## Data
 
 - [UCI Bank Marketing (bank-additional-full)](https://archive.ics.uci.edu/dataset/222/bank+marketing): 41,188 contacts, May 2008 - Nov 2010 (Moro, Rita & Cortez, 2014). Licence: CC BY 4.0.
 
-The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source licence above.
+The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source licence above; they are not covered by the MIT licence in `LICENSE`, which applies to the code.
 
 ## Reproduce the report
 
@@ -85,9 +76,9 @@ The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source
 3. To rebuild everything from source:
 
 ```bash
-pip install pandas numpy scikit-learn scipy openpyxl xlrd pyarrow
-python etl/build_data.py      # source data -> data/*.csv (and models, where relevant)
-python build/model.py         # writes the TMDL semantic model
+pip install pandas numpy
+python etl/build_data.py      # source data -> data/*.csv
+python build/model.py         # writes the TMDL semantic model (add --local to read data/ from this folder)
 python build/report.py        # writes the PBIR report
 ```
 

@@ -44,3 +44,18 @@ def test_relative_documentation_links_resolve(relative):
         if not destination.exists():
             missing.append(target.path)
     assert not missing, f"{relative}: unresolved paths {missing}"
+
+
+def test_headline_numbers_match_recorded_metrics():
+    metrics = json.loads(METRICS.read_text(encoding="utf-8"))
+    model, policy = metrics["02_propensity_model"], metrics["03_contact_policy"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    card = (ROOT / "ds" / "model_card.md").read_text(encoding="utf-8")
+    champion_auc = f"{model['test'][model['champion']]['auc']:.3f}"
+    trap = model["validation_trap"]["with macro"]
+    random_cv, out_of_time = trap["random 5-fold CV, all 30 months"], trap["out-of-time test, Jun-Nov 2010"]
+    assert champion_auc in readme and champion_auc in card
+    assert f"random 5-fold CV {random_cv:.2f} vs {out_of_time:.2f}" in readme
+    assert f"{random_cv:.3f} AUC against {out_of_time:.3f}" in card
+    cap = policy["cap5"]
+    assert f"exclude {cap['calls_saved_pct']:.0%} of observed calls while retaining {cap['subscriptions_kept_pct']:.0%}" in readme

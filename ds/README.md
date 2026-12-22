@@ -7,15 +7,15 @@ to be proven with a randomised holdout.
 
 [Project overview](../README.md) · [Model card](model_card.md) · [Architecture](../docs/architecture.md) · [Metrics](reports/metrics.json)
 
-> Research and report benchmarks are distinct from a production deployment. Model recommendations require prospective validation before operational adoption.
+> These are research results and report benchmarks, not a deployed model. Recommendations need prospective validation before use.
 
 ## Lifecycle
 
 | Stage | Notebook | Key output |
 |---|---|---|
-| Business and data understanding | [01 · EDA](notebooks/01_eda.ipynb) | Conversion rose from 3% to over 50% as Euribor fell, while the call list shrank 20-fold and turned to warm leads; segment lifts shrink within a period; duration excluded (single-feature AUC 0.82, known only after the call); macro inputs act as a date stamp |
+| Business and data understanding | [01 · EDA](notebooks/01_eda.ipynb) | Monthly conversion rose from 3% to over 50% as Euribor fell, while the call list shrank 20-fold and turned to warm leads; segment lifts shrink within a period; duration excluded (single-feature AUC 0.82, known only after the call); macro inputs act as a date stamp |
 | Data preparation | [`features.py`](features.py) + [tests](../tests/test_features.py) | The ETL's own loader and year rebuild; pre-call features only (`duration` and `campaign` never inputs, tested); `pdays = 999` as a flag; walk-forward scoring and recalibration helpers; 10 unit tests |
-| Modelling and evaluation | [02 · Propensity model](notebooks/02_propensity_model.ipynb) | The validation trap (random CV 0.80 vs out-of-time 0.72); champion logistic with macro inputs, AUC 0.751; calibration drift with and without macro inputs; segment checks; SHAP vs grouped permutation |
+| Modelling and evaluation | [02 · Propensity model](notebooks/02_propensity_model.ipynb) | The validation trap (same untuned LightGBM: random CV 0.80 vs out-of-time 0.72); champion logistic with macro inputs, AUC 0.751; calibration drift with and without macro inputs; segment checks; SHAP vs grouped permutation |
 | Decision | [03 · Contact policy](notebooks/03_contact_policy.ipynb) | Cap at 5 reproduced (15% fewer calls, 96% of subscriptions); five policies priced over 29,051 walk-forward contacts; sensitivity; holdout design with sample sizes |
 | Deployment and monitoring | [Model card](model_card.md) | Intended use, limits, monitoring triggers, retraining cadence |
 
@@ -25,12 +25,12 @@ to be proven with a randomised holdout.
 
 | Validation | With macro inputs | Without |
 |---|---|---|
-| Random 5-fold CV, all 30 months | 0.797 | 0.724 |
+| Random 5-fold CV, all 26 call months | 0.797 | 0.724 |
 | Random 5-fold CV, training months only | 0.772 | 0.693 |
 | Time-ordered folds, training months | 0.568 | 0.576 |
 | **Out-of-time test, Jun - Nov 2010** | **0.721** | **0.703** |
 
-**Out-of-time test** (1,408 contacts, 50% subscribed; trained on May 2008 - May 2010)
+**Out-of-time test** (1,408 contacts, 50% subscribed, so the PR AUC baseline is 0.50; trained on May 2008 - May 2010)
 
 | Model | AUC (95% CI) | PR AUC | Brier |
 |---|---|---|---|
@@ -40,8 +40,11 @@ to be proven with a randomised holdout.
 | **Logistic regression with macro inputs (champion)** | **0.751 (0.726-0.776)** | **0.723** | **0.210** |
 | LightGBM tuned, with macro inputs (challenger) | 0.754 (0.729-0.778) | 0.712 | 0.209 |
 
-LightGBM minus logistic: +0.002 (paired 95% CI -0.010 to +0.014), a tie, so the simpler model is the champion. Macro
-inputs add +0.047 to the logistic (CI +0.033 to +0.063). They work by absorbing the regime in training: shuffling them
+LightGBM minus logistic: +0.002 (paired 95% CI -0.010 to +0.014), a tie. The logistic model had already ranked first on
+the time-ordered folds (0.611), so the test confirms the choice rather than making it. Macro inputs add +0.047 to the
+logistic on the test (CI +0.033 to +0.063) but only +0.003 on the time-ordered folds, so their value is a test-period
+finding and an upper bound: the quarterly and monthly indicators are taken for the call's own period, possibly before
+they were published. They work by absorbing the regime in training: shuffling them
 on the test months moves AUC by only 0.001, while previous-campaign history (0.18) and contact channel (0.06) carry the
 ranking.
 
@@ -56,7 +59,7 @@ ranking.
 | EV floor + cap at 5 | 49,183 | 3,683 | +EUR 59.0k |
 
 Almost all of the gain sits in July-December 2008, when the average listed client lost money; in the 2009-10
-high-conversion regime, calling fewer people loses money. The cap is the robust choice (it gains in 10 of 12 cost
+high-conversion regime, calling fewer people loses money. The cap is the safer choice (it gains in 10 of 12 cost
 scenarios). The recommendation is the cap, wave sizing from observed conversion, the score for call order, and a
 randomised holdout before any floor.
 
@@ -76,7 +79,7 @@ Use Python 3.12 in a clean virtual environment. The [research requirements](../r
 
 ```bash
 python -m venv .venv
-# Activate .venv: source .venv/bin/activate (macOS/Linux), or .venv\\Scripts\\Activate.ps1 (PowerShell)
+# Activate .venv: source .venv/bin/activate (macOS/Linux), or .venv\Scripts\Activate.ps1 (PowerShell)
 python -m pip install -r requirements-research.txt
 python -m pip freeze > environment-local.txt
 python -m pytest -q

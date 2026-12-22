@@ -176,7 +176,7 @@ fig.tight_layout(); _ = savefig(fig, "01-segment-rates", FIG); plt.show()
 pd.concat(tabs, names=["driver", "level"])[["rows", "rate", "ci_low", "ci_high"]].round(4)
 
 # %% [markdown]
-# Pooled over the 30 months, the published picture holds: students (31%) and retirees (25%) convert at 2-3x the 11.3%
+# Pooled over the 26 call months, the published picture holds: students (31%) and retirees (25%) convert at 2-3x the 11.3%
 # average, blue-collar clients at 0.6x (6.9%), mobile contacts at 2.8x landline (14.7% vs 5.2%), and a previous "yes"
 # at 65%. Conversion falls with every extra call, from 13.0% on the first call to 3.1% beyond the tenth: the economic
 # case for a cap. Weekday hardly matters (10.0-12.1%).
@@ -254,8 +254,9 @@ plt.show()
 # * **Previous-campaign fields** (`poutcome`, `contacted_before`, `days_since_prior`, IV 0.55-0.56) get the IV table's
 #   "suspicious" label only because a previous "yes" is so predictive. They are on the client record before the call,
 #   so they stay.
-# * **Macro indicators** (Euribor, employment variation, CPI, confidence, employed) are legitimate at call time: they are
-#   published before the calls are made. But they move with the calendar, so together they act as a date stamp.
+# * **Macro indicators** (Euribor, employment variation, CPI, confidence, employed) are available at call time only with a lag:
+#   Euribor is quoted daily, but the monthly and quarterly indicators are taken for the call's own period, possibly
+#   before they were published, so any lift they give is an upper bound. They also move with the calendar, so together they act as a date stamp.
 
 # %%
 combo = df[F.MACRO].round(4).astype(str).agg("|".join, axis=1)
