@@ -1,4 +1,4 @@
-# Bank Campaign Optimization
+# Retail Bank Campaign Strategy
 
 **Response propensity and contact policy** · Banking / Marketing
 
@@ -59,10 +59,6 @@ Three notebooks add what the report does not have: a propensity model validated 
 | 4. Timing & macro | <img src="docs/img/04-timing-macro.png" width="420"> |
 | 5. About & method | <img src="docs/img/05-about-method.png" width="420"> |
 
-## Design
-
-Every report page states its finding as the title and names its source in the footer.
-
 ## Data
 
 - [UCI Bank Marketing (bank-additional-full)](https://archive.ics.uci.edu/dataset/222/bank+marketing): 41,188 contacts, May 2008 - Nov 2010 (Moro, Rita & Cortez, 2014). Licence: CC BY 4.0.
@@ -99,15 +95,18 @@ These synthetic-data checks do not regenerate the datasets, execute all research
 - The file has no year column: the ETL rebuilds it from the date-ordered rows and asserts the documented range.
 - Call duration is known only after a call ends, so it is reported as an outcome and never used for targeting.
 
-## Related case studies
+## Related projects
 
-- [Olist Marketplace Performance](https://github.com/ayman-stat/olist-marketplace): E-commerce / marketplace
-- [CVM Command Centre: retention, churn and offer experiments](https://github.com/ayman-stat/cvm-experiments): CVM / retention / experimentation
-- [Retail Network Performance](https://github.com/ayman-stat/retail-network): Retail / store operations
-- [Card Portfolio & Risk](https://github.com/ayman-stat/card-portfolio-risk): Payments / cards / credit risk
-- [Telecom Churn & Subscriber Value](https://github.com/ayman-stat/telecom-churn-value): Telecom / CVM
+- [experiment-stats](https://github.com/ayman-stat/experiment-stats): Python package for reading A/B tests and holdouts
+- [churn-scoring-service](https://github.com/ayman-stat/churn-scoring-service): a churn model run as a monitored service
+- [CVM Command Centre](https://github.com/ayman-stat/cvm-experiments): churn, e-mail experiment and promotion targeting
+- [Telecom Churn & Subscriber Value](https://github.com/ayman-stat/telecom-churn-value): churn and retention-offer economics
+- [Card Portfolio & Risk](https://github.com/ayman-stat/card-portfolio-risk): credit scorecard and fraud review
+- [Retail Network Performance](https://github.com/ayman-stat/retail-network): store sales forecasting and promotions
+- [Olist Marketplace Performance](https://github.com/ayman-stat/olist-marketplace): late-delivery risk and model drift
 
 ---
+
 ## Work with me
 
 Mohamed Ayman, Senior Data Scientist: customer analytics, experimentation and applied statistics. Open to senior roles (remote, or relocating to KSA, UAE or Qatar), part-time contracts and scoped projects.
